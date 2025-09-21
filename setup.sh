@@ -27,10 +27,27 @@ done
 
 # 1. Check if the Python version is 3.11
 echo "Checking Python version..."
-PYTHON_VERSION=$(python --version 2>&1)
 
-if [[ "$PYTHON_VERSION" != *"3.11"* ]]; then
-    error_exit "Python 3.11 is required. Please install it first."
+# Try python3.11 first, then fallback to python
+PYTHON_CMD=""
+if command -v python3.11 &> /dev/null; then
+    PYTHON_VERSION=$(python3.11 --version 2>&1)
+    if [[ "$PYTHON_VERSION" == *"3.11"* ]]; then
+        PYTHON_CMD="python3.11"
+    fi
+fi
+
+# If python3.11 not found or not version 3.11, try python
+if [[ -z "$PYTHON_CMD" ]] && command -v python &> /dev/null; then
+    PYTHON_VERSION=$(python --version 2>&1)
+    if [[ "$PYTHON_VERSION" == *"3.11"* ]]; then
+        PYTHON_CMD="python"
+    fi
+fi
+
+# Exit if no suitable Python 3.11 found
+if [[ -z "$PYTHON_CMD" ]]; then
+    error_exit "Python 3.11 is required. Please install it and ensure it's available as 'python3.11' or 'python'."
 fi
 
 # 2. Install tree command if missing
@@ -60,7 +77,7 @@ if [ -d "$VENV_DIR" ]; then
     source "$VENV_DIR/bin/activate"
 else
     echo "🛠️ Creating a new virtual environment..."
-    python -m venv "$VENV_DIR" || error_exit "Failed to create virtual environment."
+    $PYTHON_CMD -m venv "$VENV_DIR" || error_exit "Failed to create virtual environment."
     source "$VENV_DIR/bin/activate" || error_exit "Failed to activate virtual environment."
 fi
 
